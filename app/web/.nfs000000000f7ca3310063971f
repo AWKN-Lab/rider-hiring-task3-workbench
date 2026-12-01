@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>骑手招聘工作台 · 任务3/5</title>
+<style>
+  :root { --brand:#2f6fed; --bg:#f5f7fb; --line:#e3e8f0; --ink:#1c2430; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--brand); color:#fff; padding:14px 28px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; font-weight:600; }
+  header .who { font-size:13px; opacity:.92; }
+  main { max-width:1080px; margin:24px auto; padding:0 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; box-shadow:0 1px 3px rgba(28,36,48,.06); }
+  .card h2 { font-size:15px; padding:14px 18px; border-bottom:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { padding:10px 18px; text-align:left; border-bottom:1px solid var(--line); }
+  th { background:#fafbfd; color:#5a6a85; font-weight:500; }
+  .status { padding:2px 10px; border-radius:999px; font-size:12px; }
+  .st-new { background:#eef4ff; color:#2f6fed; }
+  .st-contacted { background:#fff7e6; color:#b7791f; }
+  .st-interview_scheduled { background:#eefaf1; color:#2f855a; }
+  .st-offer { background:#f3eefd; color:#7647d6; }
+  .st-hired { background:#e6f7ee; color:#22764a; }
+  .st-rejected, .st-withdrawn { background:#f5f5f7; color:#8a8f9c; }
+  .phone { font-family:ui-monospace,Menlo,monospace; letter-spacing:.5px; }
+  .mask-note { margin:12px 2px; font-size:12.5px; color:#8a93a6; }
+  /* 个人水印层：铺满、倾斜、半透明、不可交互 */
+  #watermark { position:fixed; inset:0; pointer-events:none; z-index:9999; overflow:hidden; }
+  #watermark .wm {
+    position:absolute; white-space:nowrap; opacity:.10; color:#1c2430;
+    font-size:14px; font-weight:600; transform:rotate(-24deg); letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>骑手招聘工作台 <span style="font-size:12px;opacity:.8">· 任务 3/5</span></h1>
+  <div class="who" id="who">{{WATERMARK_USER}} · 工号 {{WATERMARK_EMP}}</div>
+</header>
+<main>
+  <p class="mask-note">列表默认掩码展示手机号；查看完整号码需填写理由并经保险箱审计。</p>
+  <div class="card">
+    <h2>候选人列表（手机号已掩码）</h2>
+    <table>
+      <thead><tr><th>姓名</th><th>手机号</th><th>城市</th><th>状态</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="4">加载中…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<div id="watermark"></div>
+<script>
+  const USER = "{{WATERMARK_USER}}", EMP = "{{WATERMARK_EMP}}";
+  // 水印：姓名 + 工号，平铺整页
+  (function tileWatermark(){
+    const layer = document.getElementById("watermark");
+    const text = USER + " · " + EMP;
+    for (let y = 0; y < document.body.scrollHeight + 400; y += 110) {
+      for (let x = 0; x < window.innerWidth + 300; x += 260) {
+        const el = document.createElement("div");
+        el.className = "wm"; el.textContent = text;
+        el.style.left = x + "px"; el.style.top = y + "px";
+        layer.appendChild(el);
+      }
+    }
+  })();
+  // 拉取掩码列表（演示数据由 /workbench/data 提供，失败则展示占位）
+  fetch("/workbench/data?org_id=" + (new URLSearchParams(location.search).get("org_id") || ""))
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(data => {
+      const tb = document.getElementById("rows");
+      tb.innerHTML = (data.items || []).map(c => `
+        <tr>
+          <td>${c.name}</td>
+          <td class="phone">${c.phone_masked}</td>
+          <td>${c.city || "-"}</td>
+          <td><span class="status st-${c.status}">${c.status}</span></td>
+        </tr>`).join("") || "<tr><td colspan='4'>暂无数据</td></tr>";
+    })
+    .catch(() => {
+      const demo = [["王小明","138****1234","杭州","new"],["李小红","159****5678","上海","contacted"],["陈小刚","186****9012","北京","interview_scheduled"]];
+      document.getElementById("rows").innerHTML = demo.map(r =>
+        `<tr><td>${r[0]}</td><td class="phone">${r[1]}</td><td>${r[2]}</td><td><span class="status st-${r[3]}">${r[3]}</span></td></tr>`).join("");
+    });
+</script>
+</body>
+</html>
