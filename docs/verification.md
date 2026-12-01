@@ -86,6 +86,8 @@ python3 scripts/export_openapi.py
 实测：`openapi.json 导出完成（20 个端点）`，已随仓库提交。
 契约测试 `tests/test_contract.py`：17 个关键端点与方法逐一断言；`RejectIn/RevealIn` 的 `reason` 必填、`CandidateOut` 只有 `phone_masked` 无明文 `phone`、`BookingIn` 三要素、错误形状（404/409 带 `allowed` 列表）。
 
+迁移可复现性：在全新库上 `alembic upgrade head` 一次建齐 10 张表（orgs/recruiters/candidates/sites/bookings/events/webhook_subscriptions/webhook_deliveries/vault_audit_logs/alembic_version），实测通过。
+
 ## 8) 未在本机执行的部分（如实标注）
 
 | 项 | 状态 | 原因 |
